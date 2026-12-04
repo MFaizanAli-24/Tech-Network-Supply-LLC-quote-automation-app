@@ -40,7 +40,7 @@ def send_quote_email(matches: list[dict[str, str]]) -> None:
     """
 
     part_numbers = [match["part_number"] for match in matches]
-    part_prices = [match["part_price"] for match in matches]
+    part_prices = [str(match["part_price"]) for match in matches]
     part_conditions = [match["part_condition"] for match in matches]
     part_manufacturers = [match["brand_name"] for match in matches]
     recipient_name = list(set([match["contact_name"] for match in matches]))[0]
