@@ -9,5 +9,6 @@ create table parts_requests (
     email_sent_to text,
     email_type text,
     created_at timestamptz not null default now(),
-    status text
+    status text,
+    part_condition text
 );
