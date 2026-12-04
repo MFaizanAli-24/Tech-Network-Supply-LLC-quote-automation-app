@@ -23,9 +23,6 @@ logger = logging.getLogger(__name__)
 GOOGLE_CONFIG_SHEET_ID = os.environ.get("GOOGLE_CONFIG_SHEET_ID", "")
 GOOGLE_CONFIG_SHEET_NAME = os.environ.get("GOOGLE_CONFIG_SHEET_NAME", "Sheet1")
 
-PARTS_LOOKBACK_HOURS = int(os.environ.get("PARTS_LOOKBACK_HOURS", "24"))
-
-
 def send_quote_email(matches: list[dict[str, str]]) -> None:
     """
     Sends a single quote email for all matched BrokerBin hit belonging to the same contact. 
@@ -117,7 +114,7 @@ def main() -> None:
 
     
     logger.info("==================== FIND PENDING PART REQUESTS ====================")
-    pending_matches, pending_ids = get_pending_parts_requests_matches(n_hours=48)
+    pending_matches, pending_ids = get_pending_parts_requests_matches(n_hours=48, status="EMAIL_HOLD")
     logger.info("Pending matches count: %d", len(pending_matches))
 
     aggregated_matches_by_email = aggregate_matches_by_email(pending_matches)
