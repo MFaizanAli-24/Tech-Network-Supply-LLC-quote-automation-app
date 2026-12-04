@@ -4,7 +4,7 @@ resolving which contact email (primary or secondary) each quote should go to.
 """
 
 import logging
-from repository.parts_repository import get_last_n_hours_parts_requests
+from repository.parts_repository import get_last_n_hours_parts_requests, get_last_n_hours_parts_requests_by_status
 
 logger = logging.getLogger(__name__)
 
@@ -257,3 +257,93 @@ def filter_matches_already_sent_last_n_hours(matches: list[dict[str, str]], n_ho
         len(matches) - len(filtered_matches), n_hours, len(filtered_matches)
     )
     return filtered_matches
+
+
+def find_emails_already_sent(matches: list[dict], n_hours: int = 24) -> list[dict]:
+    """
+    Finds matches that have already been sent email in the last n hours.
+
+    Args:
+        matches: List of match dicts as produced by `match_broker_bin_records`.
+        n_hours: The number of hours to look back for already-sent matches.
+
+    Returns:
+        A list of match dicts that have already been sent email in the last n hours.
+    """
+
+    try:
+        parts_requests_last_n_hours = get_last_n_hours_parts_requests(n_hours)
+    except RuntimeError as exc:
+        logger.error("Failed to fetch last %d hours parts requests: %s", n_hours, exc)
+        return []  # If we can't fetch the last n hours, assume no matches have been sent
+
+    already_sent_email_matches = []
+    if parts_requests_last_n_hours:
+        for match in matches:
+            for part_request in parts_requests_last_n_hours:
+                part_email_sent = part_request.get("email_sent_to")
+
+                if part_email_sent:
+                    if match["email_sent_to"] == part_email_sent:
+                        already_sent_email_matches.append(match)
+            
+    return already_sent_email_matches
+
+
+def filter_emails_already_sent(matches: list[dict], n_hours: int = 24) -> list[dict]:
+    """
+    Filters out matches that have already been sent email in the last n hours.
+
+    Args:
+        matches: List of match dicts as produced by `match_broker_bin_records`.
+        n_hours: The number of hours to look back for already-sent matches.
+
+    Returns:
+        A list of match dicts that have not been sent email in the last n hours.
+    """
+    already_sent_email_matches = find_emails_already_sent(matches, n_hours)
+    not_sent_email_matches = [match for match in matches if match not in already_sent_email_matches]
+    
+    return already_sent_email_matches, not_sent_email_matches
+
+
+def get_pending_parts_requests_matches(n_hours: int = 48, status: str = "EMAIL_HOLD") -> list[dict]:
+    """
+    Fetches all pending parts requests with the specified status in the last n hours.
+
+    Args:
+        n_hours: The number of hours to look back for pending parts requests.
+        status: The status to filter part requests by.
+
+    Returns:
+        A list of match dicts representing pending parts requests.
+    """
+    pending_parts_requests = get_last_n_hours_parts_requests_by_status(n_hours, status)
+    pending_matches = []
+    pending_ids = set()
+
+    for part_request in pending_parts_requests:
+        part_number = part_request.get("part_number")
+        brand_name = part_request.get("brand_name")
+        company_name = part_request.get("company_name")
+        contact_name = part_request.get("contact_name")
+        contact_number = part_request.get("contact_number")
+        part_price = part_request.get("part_price")
+        part_condition = part_request.get("part_condition")
+        email_sent_to = part_request.get("email_sent_to")
+        email_type = part_request.get("email_type")
+
+        pending_matches.append({
+            "part_number": part_number,
+            "brand_name": brand_name,
+            "company_name": company_name,
+            "contact_name": contact_name,
+            "contact_number": contact_number,
+            "part_price": part_price,
+            "part_condition": part_condition,
+            "email_sent_to": email_sent_to,
+            "email_type": email_type
+        })
+        pending_ids.add(part_request.get("id"))
+
+    return pending_matches, pending_ids
