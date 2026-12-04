@@ -170,6 +170,7 @@ def main() -> None:
 
     broker_bin_records = parse_brokerbin_report(emails[0]["body"]["content"])
     logger.info("Parsed %d BrokerBin records", len(broker_bin_records))
+    logger.info(f"All BrokerBin records: {broker_bin_records}")
     logger.debug("Sample head records: %s", broker_bin_records[:HEAD_RECORD_CNT])
     logger.debug("Sample tail records: %s", broker_bin_records[-TAIL_RECORD_CNT:])
 
