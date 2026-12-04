@@ -213,7 +213,8 @@ def main() -> None:
             part_price=match["part_price"],
             to_email=match["email_sent_to"],
             to_email_type=match["email_type"],
-            status="EMAIL_SENT"
+            status="EMAIL_SENT",
+            part_condition=match["part_condition"],
         )
 
     for match in already_sent_email_matches:
@@ -226,9 +227,10 @@ def main() -> None:
             part_price=match["part_price"],
             to_email=match["email_sent_to"],
             to_email_type=match["email_type"],
-            status="EMAIL_HOLD"
+            status="EMAIL_HOLD",
+            part_condition=match["part_condition"],
         )
-        
+
     logger.info("--"*30)
 
 
