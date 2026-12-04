@@ -2,7 +2,7 @@ name: Quote Automation Daily Scheduler
 
 on:
   schedule:
-    - cron: "0 22 * * *" # every day at 22:00 UTC which is 5 PM EST
+    - cron: "0 13 * * *" # every day at 13:00 UTC which is 8 AM EST
   workflow_dispatch: 
 
 jobs:
