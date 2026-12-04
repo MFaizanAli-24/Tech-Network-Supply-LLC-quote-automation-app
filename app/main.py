@@ -62,7 +62,7 @@ def send_quote_email(matches: list[dict[str, str]]) -> None:
     """
 
     part_numbers = [match["part_number"] for match in matches]
-    part_prices = [match["part_price"] for match in matches]
+    part_prices = [str(match["part_price"]) for match in matches]
     part_conditions = [match["part_condition"] for match in matches]
     part_manufacturers = [match["brand_name"] for match in matches]
     recipient_name = list(set([match["contact_name"] for match in matches]))[0]
@@ -170,6 +170,7 @@ def main() -> None:
 
     broker_bin_records = parse_brokerbin_report(emails[0]["body"]["content"])
     logger.info("Parsed %d BrokerBin records", len(broker_bin_records))
+    logger.info(f"All BrokerBin records: {broker_bin_records}")
     logger.debug("Sample head records: %s", broker_bin_records[:HEAD_RECORD_CNT])
     logger.debug("Sample tail records: %s", broker_bin_records[-TAIL_RECORD_CNT:])
 

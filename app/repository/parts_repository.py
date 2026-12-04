@@ -23,6 +23,7 @@ def save_part_request(
     to_email: str,
     to_email_type: str,
     status: str,
+    part_condition: str,
 ) -> dict:
     """
     Inserts a single matched BrokerBin hit into the parts_requests table.
@@ -54,6 +55,7 @@ def save_part_request(
         "email_sent_to": to_email,
         "email_type": to_email_type,
         "status": status,
+        "part_condition": part_condition,
     }
 
     try:
