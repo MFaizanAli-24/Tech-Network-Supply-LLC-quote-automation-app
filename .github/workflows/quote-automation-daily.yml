@@ -1,4 +1,4 @@
-name: Quote Automation
+name: Quote Automation Daily Scheduler
 
 on:
   schedule:
