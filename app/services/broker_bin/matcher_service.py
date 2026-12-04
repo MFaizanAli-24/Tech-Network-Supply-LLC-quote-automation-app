@@ -257,3 +257,51 @@ def filter_matches_already_sent_last_n_hours(matches: list[dict[str, str]], n_ho
         len(matches) - len(filtered_matches), n_hours, len(filtered_matches)
     )
     return filtered_matches
+
+
+def find_emails_already_sent(matches: list[dict], n_hours: int = 24) -> list[dict]:
+    """
+    Finds matches that have already been sent email in the last n hours.
+
+    Args:
+        matches: List of match dicts as produced by `match_broker_bin_records`.
+        n_hours: The number of hours to look back for already-sent matches.
+
+    Returns:
+        A list of match dicts that have already been sent email in the last n hours.
+    """
+
+    try:
+        parts_requests_last_n_hours = get_last_n_hours_parts_requests(n_hours)
+    except RuntimeError as exc:
+        logger.error("Failed to fetch last %d hours parts requests: %s", n_hours, exc)
+        return []  # If we can't fetch the last n hours, assume no matches have been sent
+
+    already_sent_email_matches = []
+    if parts_requests_last_n_hours:
+        for match in matches:
+            for part_request in parts_requests_last_n_hours:
+                part_email_sent = part_request.get("email_sent_to")
+
+                if part_email_sent:
+                    if match["email_sent_to"] == part_email_sent:
+                        already_sent_email_matches.append(match)
+            
+    return already_sent_email_matches
+
+
+def filter_emails_already_sent(matches: list[dict], n_hours: int = 24) -> list[dict]:
+    """
+    Filters out matches that have already been sent email in the last n hours.
+
+    Args:
+        matches: List of match dicts as produced by `match_broker_bin_records`.
+        n_hours: The number of hours to look back for already-sent matches.
+
+    Returns:
+        A list of match dicts that have not been sent email in the last n hours.
+    """
+    already_sent_email_matches = find_emails_already_sent(matches, n_hours)
+    not_sent_email_matches = [match for match in matches if match not in already_sent_email_matches]
+    
+    return already_sent_email_matches, not_sent_email_matches

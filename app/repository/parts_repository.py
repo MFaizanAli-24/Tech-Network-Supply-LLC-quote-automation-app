@@ -22,6 +22,7 @@ def save_part_request(
     part_price: str,
     to_email: str,
     to_email_type: str,
+    status: str,
 ) -> dict:
     """
     Inserts a single matched BrokerBin hit into the parts_requests table.
@@ -35,6 +36,7 @@ def save_part_request(
         part_price: The quoted price, as displayed text.
         to_email: Email address the quote was sent to.
         to_email_type: "primary" or "secondary", per the matched contact column.
+        status: The status of the part request.
 
     Returns:
         The inserted row, as returned by Supabase.
@@ -51,6 +53,7 @@ def save_part_request(
         "part_price": part_price,
         "email_sent_to": to_email,
         "email_type": to_email_type,
+        "status": status,
     }
 
     try:
@@ -87,6 +90,6 @@ def get_last_n_hours_parts_requests(n_hours:int=24) -> list[dict]:
             .execute()
         )
     except APIError as exc:
-        raise RuntimeError(f"Failed to fetch parts requests from the last 24 hours: {exc}") from exc
+        raise RuntimeError(f"Failed to fetch parts requests from the last {n_hours} hours: {exc}") from exc
 
     return response.data

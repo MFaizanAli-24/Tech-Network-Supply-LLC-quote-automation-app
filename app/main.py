@@ -10,7 +10,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 from integrations.google.gsheets import get_sheet_values
 from integrations.outlook.mail import get_emails_from_sender, send_email
 from services.broker_bin.parser_service import parse_brokerbin_report
-from services.broker_bin.matcher_service import match_broker_bin_records, aggregate_matches_by_email, filter_matches_already_sent_last_n_hours, aggregate_matches_by_company
+from services.broker_bin.matcher_service import filter_emails_already_sent, match_broker_bin_records, aggregate_matches_by_email, filter_matches_already_sent_last_n_hours, aggregate_matches_by_company
 from services.broker_bin.intake_service import update_intake_parts_sheet, update_intake_contacts_sheet
 from templates.quote_email import get_reconciltion_report_template, get_quote_email_template
 from repository.parts_repository import save_part_request
@@ -183,9 +183,10 @@ def main() -> None:
     logger.info("==================== MATCH LOGS ====================")
 
     matches = match_broker_bin_records(broker_bin_records, parts_records, contacts_records)
-    matches_filtered = filter_matches_already_sent_last_n_hours(matches, PARTS_LOOKBACK_HOURS) 
-    aggregated_matches_by_email = aggregate_matches_by_email(matches_filtered)
-    aggregated_matches_by_company = aggregate_matches_by_company(matches_filtered)
+    matches_filtered = filter_matches_already_sent_last_n_hours(matches, PARTS_LOOKBACK_HOURS)
+    already_sent_email_matches, not_sent_email_matches = filter_emails_already_sent(matches_filtered, PARTS_LOOKBACK_HOURS)
+    aggregated_matches_by_email = aggregate_matches_by_email(not_sent_email_matches)
+    aggregated_matches_by_company = aggregate_matches_by_company(not_sent_email_matches)
     
 
     logger.info("==================== INDIVIDUAL QUOTE EMAILS ====================")
@@ -196,12 +197,13 @@ def main() -> None:
 
     logger.info("==================== RECONCILIATION REPORT ====================")
     logger.info("--"*30)
-    send_reconciliation_report(matches_filtered, aggregated_matches_by_company, reconciliation_report_recipient_email)
+    send_reconciliation_report(not_sent_email_matches, aggregated_matches_by_company, reconciliation_report_recipient_email)
     logger.info("--"*30)
 
     logger.info("==================== SAVE PART REQUESTS - SUPABASE ====================")
     logger.info("--"*30)
-    for match in matches_filtered:
+
+    for match in not_sent_email_matches:
         save_part_request(
             part_number=match["part_number"],
             brand_name=match["brand_name"],
@@ -211,7 +213,22 @@ def main() -> None:
             part_price=match["part_price"],
             to_email=match["email_sent_to"],
             to_email_type=match["email_type"],
+            status="EMAIL_SENT"
         )
+
+    for match in already_sent_email_matches:
+        save_part_request(
+            part_number=match["part_number"],
+            brand_name=match["brand_name"],
+            company_name=match["company_name"],
+            contact_name=match["contact_name"],
+            contact_number=match["contact_number"],
+            part_price=match["part_price"],
+            to_email=match["email_sent_to"],
+            to_email_type=match["email_type"],
+            status="EMAIL_HOLD"
+        )
+        
     logger.info("--"*30)
 
 
